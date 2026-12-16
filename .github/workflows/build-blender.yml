@@ -45,8 +45,8 @@ jobs:
             libdbus-1-dev libdecor-0-dev libopenal-dev libsndfile1-dev \
             libavcodec-dev libavformat-dev libavdevice-dev libavutil-dev \
             libswscale-dev libswresample-dev
-          sudo python3.13 -m ensurepip --upgrade
-          sudo python3.13 -m pip install --break-system-packages --only-binary=:all: numpy
+          sudo python3.13 -m venv /opt/py313
+          sudo /opt/py313/bin/pip install --upgrade pip numpy
 
       - name: Build and Install ThorVG
         run: |
@@ -67,11 +67,18 @@ jobs:
 
       - name: Configure and Compile Blender
         run: |
+          PY_NUMPY=$(/opt/py313/bin/python3.13 -c "import numpy; print(numpy.get_include())")
+          PY_LIB=$(find /usr/lib -name "libpython3.13.so" | head -n 1)
+          PY_CONF=$(find /usr/include -path "*python3.13/pyconfig.h" -exec dirname {} \; | head -n 1)
           cmake -S . -B build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
             -DPYTHON_VERSION=3.13 \
-            -DPYTHON_EXECUTABLE=/usr/bin/python3.13 \
+            -DPYTHON_EXECUTABLE=/opt/py313/bin/python3.13 \
+            -DPYTHON_INCLUDE_DIR=/usr/include/python3.13 \
+            -DPYTHON_INCLUDE_CONFIG_DIR="$PY_CONF" \
+            -DPYTHON_LIBRARY="$PY_LIB" \
+            -DPYTHON_NUMPY_INCLUDE_DIRS="$PY_NUMPY" \
             -DCMAKE_BUILD_TYPE=Release \
             -DWITH_LIBS_PRECOMPILED=OFF \
             -DWITH_PYTHON_INSTALL=OFF \
