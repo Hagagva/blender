@@ -139,6 +139,8 @@ jobs:
             -DWITH_PYTHON_INSTALL=OFF \
             -DWITH_INSTALL_PORTABLE=ON \
             -DCMAKE_INSTALL_PREFIX=build/install \
+            -DWITH_VULKAN_BACKEND=OFF \
+            -DWITH_UI_TESTS_VULKAN=OFF \
             -DWITH_LIBMV=OFF \
             -DWITH_JOLT=OFF \
             -DWITH_OPENTIMELINEIO=OFF \
