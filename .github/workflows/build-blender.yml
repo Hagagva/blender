@@ -18,14 +18,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-          lfs: true
 
-      - name: Ensure LFS Assets Are Downloaded
+      - name: Pull Git LFS Assets from Official Repo
         run: |
-          if [ ! -f release/datafiles/startup.blend ] || [ $(wc -c < release/datafiles/startup.blend) -lt 1024 ]; then
-            git lfs install
-            git lfs pull https://github.com/blender/blender.git
-          fi
+          git lfs install
+          git remote add upstream https://github.com/blender/blender.git
+          git lfs pull upstream || (git remote set-url upstream https://projects.blender.org/blender/blender.git && git lfs pull upstream)
 
       - name: Install Build Dependencies
         run: |
