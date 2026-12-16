@@ -5,7 +5,6 @@ on:
 
 jobs:
   build-blender:
-    # مشغّل ARM64 مجاني للمستودعات العامة وينتج نسخة متوافقة مع الهواتف
     runs-on: ubuntu-24.04-arm
 
     steps:
@@ -23,8 +22,18 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3 ninja-build cmake build-essential
-          sudo ./build_files/build_environment/install_linux_packages.py --all
+          sudo apt-get install -y python3 python3-dev python3-numpy ninja-build cmake build-essential \
+            libboost-all-dev libopenexr-dev libopenimageio-dev libopencolorio-dev \
+            libepoxy-dev libtbb-dev libpugixml-dev libfftw3-dev libfreetype-dev \
+            libgmp-dev libharfbuzz-dev libfribidi-dev libzstd-dev libjpeg-dev \
+            libpng-dev libtiff-dev libwebp-dev libx11-dev libxxf86vm-dev \
+            libxcursor-dev libxi-dev libxrandr-dev libxinerama-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols libdbus-1-dev \
+            libgl-dev libegl-dev libvulkan-dev libshaderc-dev
+          PKG_SCRIPT=$(find ./build_files -name "install_linux_packages.py" | head -n 1)
+          if [ -n "$PKG_SCRIPT" ]; then
+            sudo python3 "$PKG_SCRIPT" --all
+          fi
 
       - name: Configure and Compile Blender
         run: |
@@ -34,6 +43,11 @@ jobs:
             -DCMAKE_INSTALL_PREFIX=build/install \
             -DWITH_CYCLES=OFF \
             -DWITH_OPENIMAGEDENOISE=OFF \
+            -DWITH_USD=OFF \
+            -DWITH_ALEMBIC=OFF \
+            -DWITH_OPENVDB=OFF \
+            -DWITH_MATERIALX=OFF \
+            -DWITH_HYDRA=OFF \
             -DWITH_BUILDINFO=OFF
           ninja -C build -j$(nproc)
           ninja -C build install
