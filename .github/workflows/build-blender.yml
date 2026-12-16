@@ -135,7 +135,7 @@ jobs:
             -DCMAKE_INSTALL_LIBDIR=lib \
             -DCMAKE_PREFIX_PATH=/usr/local \
             -Dfmt_DIR=/usr/local/lib/cmake/fmt \
-            -DOIIO_BUILD_TOOLS=OFF \
+            -DOIIO_BUILD_TOOLS=ON \
             -DOIIO_BUILD_TESTS=OFF \
             -DUSE_PYTHON=OFF \
             -DUSE_QT=OFF \
@@ -155,6 +155,7 @@ jobs:
           sudo ninja -C /tmp/oiio/build install
           sudo ldconfig
           grep -rn -m 5 "image_span" /usr/local/include/OpenImageIO
+          grep -rn -m 3 "oiiotool" /usr/local/lib/cmake/OpenImageIO
           rm -rf /tmp/oiio
 
       - name: Configure and Compile Blender
@@ -169,6 +170,7 @@ jobs:
           EIGEN_INC=$(find /usr/local/include -path "*/Eigen/Core" -printf '%h\n' | xargs dirname | sed -n '1p')
           OIIO_DIR=$(find /usr/local -name "OpenImageIOConfig.cmake" -printf '%h\n' | sed -n '1p')
           test -n "$OIIO_DIR"
+          set -o pipefail
           cmake -S . -B build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
@@ -213,8 +215,11 @@ jobs:
             -DWITH_PIPEWIRE=OFF \
             -DWITH_SDL=OFF \
             -DWITH_INPUT_NDOF=OFF \
-            -DWITH_BUILDINFO=OFF
-          set -o pipefail
+            -DWITH_BUILDINFO=OFF 2>&1 | tee cmake.log || {
+            echo "=== CMAKE ERRORS ==="
+            grep -E "CMake Error|error:|fatal error:" cmake.log -A 5 | tail -n 40 || true
+            exit 1
+          }
           ninja -C build -j$(nproc) 2>&1 | tee build.log || {
             echo "=== COMPILER ERRORS ==="
             grep -E "FAILED:|error:|fatal error:|Killed" build.log -A 4 | tail -n 40 || true
