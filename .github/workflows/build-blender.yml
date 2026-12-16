@@ -59,11 +59,11 @@ jobs:
           ninja -C /tmp/thorvg/build
           sudo ninja -C /tmp/thorvg/build install
           if [ ! -f /usr/local/include/thorvg.h ]; then
-            HDR=$(find /usr/local/include -name "thorvg.h" -quit)
+            HDR=$(find /usr/local/include -name "thorvg.h" | head -n 1)
             [ -n "$HDR" ] && sudo ln -sf "$HDR" /usr/local/include/thorvg.h
           fi
           if [ ! -f /usr/local/lib/libthorvg.so ]; then
-            LIB=$(find /usr/local/lib -name "libthorvg*.so" -quit)
+            LIB=$(find /usr/local/lib -name "libthorvg*.so" | head -n 1)
             [ -n "$LIB" ] && sudo ln -sf "$LIB" /usr/local/lib/libthorvg.so
           fi
           sudo ldconfig
@@ -72,8 +72,8 @@ jobs:
       - name: Configure and Compile Blender
         run: |
           PY_NUMPY=$(/opt/py313/bin/python3.13 -c "import numpy; print(numpy.get_include())")
-          PY_LIB=$(find /usr/lib -name "libpython3.13.so" -quit)
-          PY_CONF=$(find /usr/include -path "*python3.13/pyconfig.h" -printf '%h\n' -quit)
+          PY_LIB=$(find /usr/lib -name "libpython3.13.so" | head -n 1)
+          PY_CONF=$(find /usr/include -path "*python3.13/pyconfig.h" -exec dirname {} \; | head -n 1)
           cmake -S . -B build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
