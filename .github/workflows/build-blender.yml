@@ -1,0 +1,51 @@
+name: Build Blender ARM64
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-blender:
+    # مشغّل ARM64 مجاني للمستودعات العامة وينتج نسخة متوافقة مع الهواتف
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
+          sudo apt-get clean
+          df -h
+
+      - name: Checkout Blender Source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 ninja-build cmake build-essential
+          sudo ./build_files/build_environment/install_linux_packages.py --all
+
+      - name: Configure and Compile Blender
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DWITH_INSTALL_PORTABLE=ON \
+            -DCMAKE_INSTALL_PREFIX=build/install \
+            -DWITH_CYCLES=OFF \
+            -DWITH_OPENIMAGEDENOISE=OFF \
+            -DWITH_BUILDINFO=OFF
+          ninja -C build -j$(nproc)
+          ninja -C build install
+
+      - name: Compress Portable Build
+        run: |
+          cd build/install
+          tar -cJf ../../blender-arm64-portable.tar.xz .
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-arm64-build
+          path: blender-arm64-portable.tar.xz
+          retention-days: 7
