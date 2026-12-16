@@ -34,7 +34,7 @@ jobs:
           sudo apt-get install -y gcc-14 g++-14 meson ninja-build cmake build-essential pkg-config \
             python3.13 python3.13-dev python3.13-venv \
             libjemalloc-dev libosd-dev libxxhash-dev libminizip-dev libbrotli-dev \
-            libboost-all-dev libeigen3-dev libtbb-dev libgmp-dev libpugixml-dev libyaml-cpp-dev \
+            libboost-all-dev libtbb-dev libgmp-dev libpugixml-dev libyaml-cpp-dev \
             libexpat1-dev libimath-dev libxml2-dev libzstd-dev zlib1g-dev liblzma-dev liblzo2-dev libfftw3-dev \
             libsqlite3-dev libssl-dev libopenexr-dev openexr \
             libopenimageio-dev openimageio-tools libopencv-dev \
@@ -50,8 +50,16 @@ jobs:
           sudo python3.13 -m venv /opt/py313
           sudo /opt/py313/bin/pip install --upgrade pip numpy
 
-      - name: Build and Install fmt 11, ThorVG & sse2neon
+      - name: Build and Install Eigen 5, fmt 11, ThorVG & sse2neon
         run: |
+          git clone --depth 1 --branch 5.0.0 https://gitlab.com/libeigen/eigen.git /tmp/eigen || git clone --depth 1 https://gitlab.com/libeigen/eigen.git /tmp/eigen
+          cmake -S /tmp/eigen -B /tmp/eigen/build -G Ninja \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DBUILD_TESTING=OFF \
+            -DEIGEN_BUILD_DOC=OFF
+          sudo ninja -C /tmp/eigen/build install
+          rm -rf /tmp/eigen
+
           git clone --depth 1 --branch 11.0.2 https://github.com/fmtlib/fmt.git /tmp/fmt
           cmake -S /tmp/fmt -B /tmp/fmt/build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
@@ -112,9 +120,12 @@ jobs:
           PY_NUMPY=$(/opt/py313/bin/python3.13 -c "import numpy; print(numpy.get_include())")
           PY_LIB=$(find /usr/lib -name "libpython3.13.so" | head -n 1)
           PY_CONF=$(find /usr/include -path "*python3.13/pyconfig.h" -exec dirname {} \; | head -n 1)
+          EIGEN_INC=$(find /usr/local/include -path "*/Eigen/Core" -printf '%h\n' | xargs dirname | head -n 1)
           cmake -S . -B build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
+            -DEIGEN3_INCLUDE_DIR="$EIGEN_INC" \
+            -DEigen3_DIR=/usr/local/share/eigen3/cmake \
             -Dfmt_DIR=/usr/local/lib/cmake/fmt \
             -DOpenColorIO_DIR=/usr/local/lib/cmake/OpenColorIO \
             -DPYTHON_VERSION=3.13 \
