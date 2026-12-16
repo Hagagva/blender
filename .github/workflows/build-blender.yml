@@ -45,8 +45,8 @@ jobs:
             libdbus-1-dev libdecor-0-dev libopenal-dev libsndfile1-dev \
             libavcodec-dev libavformat-dev libavdevice-dev libavutil-dev \
             libswscale-dev libswresample-dev
-          curl -sS https://bootstrap.pypa.io/get-pip.py | sudo python3.13
-          sudo python3.13 -m pip install --break-system-packages numpy
+          sudo python3.13 -m ensurepip --upgrade
+          sudo python3.13 -m pip install --break-system-packages --only-binary=:all: numpy
 
       - name: Build and Install ThorVG
         run: |
@@ -71,6 +71,7 @@ jobs:
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
             -DPYTHON_VERSION=3.13 \
+            -DPYTHON_EXECUTABLE=/usr/bin/python3.13 \
             -DCMAKE_BUILD_TYPE=Release \
             -DWITH_LIBS_PRECOMPILED=OFF \
             -DWITH_PYTHON_INSTALL=OFF \
