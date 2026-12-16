@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-14 g++-14 meson ninja-build cmake build-essential pkg-config \
             python3.13 python3.13-dev python3.13-venv \
-            libfmt-dev libosd-dev libxxhash-dev libminizip-dev libbrotli-dev \
+            libjemalloc-dev libfmt-dev libosd-dev libxxhash-dev libminizip-dev libbrotli-dev \
             libboost-all-dev libeigen3-dev libtbb-dev libgmp-dev libpugixml-dev libyaml-cpp-dev \
             libxml2-dev libzstd-dev zlib1g-dev liblzma-dev liblzo2-dev libfftw3-dev \
             libsqlite3-dev libssl-dev libopenexr-dev libopenimageio-dev libopencolorio-dev \
@@ -48,18 +48,22 @@ jobs:
           sudo python3.13 -m venv /opt/py313
           sudo /opt/py313/bin/pip install --upgrade pip numpy
 
-      - name: Build and Install ThorVG
+      - name: Build and Install ThorVG & sse2neon
         run: |
+          git clone --depth 1 https://github.com/DLTcollab/sse2neon.git /tmp/sse2neon
+          sudo cp /tmp/sse2neon/sse2neon.h /usr/local/include/
+          rm -rf /tmp/sse2neon
+
           git clone --depth 1 https://github.com/thorvg/thorvg.git /tmp/thorvg
           meson setup /tmp/thorvg/build /tmp/thorvg --prefix=/usr/local --libdir=lib
           ninja -C /tmp/thorvg/build
           sudo ninja -C /tmp/thorvg/build install
           if [ ! -f /usr/local/include/thorvg.h ]; then
-            HDR=$(find /usr/local/include -name "thorvg.h" | head -n 1)
+            HDR=$(find /usr/local/include -name "thorvg.h" -quit)
             [ -n "$HDR" ] && sudo ln -sf "$HDR" /usr/local/include/thorvg.h
           fi
           if [ ! -f /usr/local/lib/libthorvg.so ]; then
-            LIB=$(find /usr/local/lib -name "libthorvg*.so" | head -n 1)
+            LIB=$(find /usr/local/lib -name "libthorvg*.so" -quit)
             [ -n "$LIB" ] && sudo ln -sf "$LIB" /usr/local/lib/libthorvg.so
           fi
           sudo ldconfig
@@ -68,8 +72,8 @@ jobs:
       - name: Configure and Compile Blender
         run: |
           PY_NUMPY=$(/opt/py313/bin/python3.13 -c "import numpy; print(numpy.get_include())")
-          PY_LIB=$(find /usr/lib -name "libpython3.13.so" | head -n 1)
-          PY_CONF=$(find /usr/include -path "*python3.13/pyconfig.h" -exec dirname {} \; | head -n 1)
+          PY_LIB=$(find /usr/lib -name "libpython3.13.so" -quit)
+          PY_CONF=$(find /usr/include -path "*python3.13/pyconfig.h" -printf '%h\n' -quit)
           cmake -S . -B build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
