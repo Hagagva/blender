@@ -37,7 +37,7 @@ jobs:
             libboost-all-dev libeigen3-dev libtbb-dev libgmp-dev libpugixml-dev libyaml-cpp-dev \
             libexpat1-dev libimath-dev libxml2-dev libzstd-dev zlib1g-dev liblzma-dev liblzo2-dev libfftw3-dev \
             libsqlite3-dev libssl-dev libopenexr-dev openexr \
-            libopenimageio-dev openimageio-tools \
+            libopenimageio-dev openimageio-tools libopencv-dev \
             libjpeg-dev libpng-dev libtiff-dev libwebp-dev libopenjp2-7-dev \
             libfreetype-dev libharfbuzz-dev libfribidi-dev libpotrace-dev \
             libepoxy-dev libgl-dev libegl-dev libvulkan-dev libshaderc-dev \
@@ -119,7 +119,6 @@ jobs:
             -DWITH_CYCLES=OFF \
             -DWITH_OPENIMAGEDENOISE=OFF \
             -DWITH_EMBREE=OFF \
-            -DWITH_PATH_GUIDING=OFF \
             -DWITH_MANIFOLD=OFF \
             -DWITH_DRACO=OFF \
             -DWITH_USD=OFF \
@@ -127,7 +126,6 @@ jobs:
             -DWITH_OPENVDB=OFF \
             -DWITH_MATERIALX=OFF \
             -DWITH_HYDRA=OFF \
-            -DWITH_OPENCOLLADA=OFF \
             -DWITH_XR_OPENXR=OFF \
             -DWITH_HARU=OFF \
             -DWITH_JACK=OFF \
