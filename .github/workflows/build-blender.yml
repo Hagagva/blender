@@ -150,7 +150,12 @@ jobs:
             -DWITH_SDL=OFF \
             -DWITH_INPUT_NDOF=OFF \
             -DWITH_BUILDINFO=OFF
-          ninja -C build -j2 || ninja -C build -j1
+          set -o pipefail
+          ninja -C build -j2 2>&1 | tee build.log || {
+            echo "=== COMPILER ERRORS ==="
+            grep -E "FAILED:|error:|fatal error:|Killed" build.log -A 4 | tail -n 30 || true
+            exit 1
+          }
           ninja -C build install
 
       - name: Compress Portable Build
