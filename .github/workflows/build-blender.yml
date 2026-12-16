@@ -36,7 +36,8 @@ jobs:
             libjemalloc-dev libfmt-dev libosd-dev libxxhash-dev libminizip-dev libbrotli-dev \
             libboost-all-dev libeigen3-dev libtbb-dev libgmp-dev libpugixml-dev libyaml-cpp-dev \
             libxml2-dev libzstd-dev zlib1g-dev liblzma-dev liblzo2-dev libfftw3-dev \
-            libsqlite3-dev libssl-dev libopenexr-dev libopenimageio-dev libopencolorio-dev \
+            libsqlite3-dev libssl-dev libopenexr-dev openexr \
+            libopenimageio-dev openimageio-tools libopencolorio-dev opencolorio-tools \
             libjpeg-dev libpng-dev libtiff-dev libwebp-dev libopenjp2-7-dev \
             libfreetype-dev libharfbuzz-dev libfribidi-dev libpotrace-dev \
             libepoxy-dev libgl-dev libegl-dev libvulkan-dev libshaderc-dev \
