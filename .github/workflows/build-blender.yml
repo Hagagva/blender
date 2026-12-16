@@ -41,8 +41,9 @@ jobs:
             libjpeg-dev libpng-dev libtiff-dev libwebp-dev libopenjp2-7-dev \
             libfreetype-dev libharfbuzz-dev libfribidi-dev libpotrace-dev \
             libepoxy-dev libgl-dev libegl-dev libvulkan-dev libshaderc-dev \
-            libx11-dev libxxf86vm-dev libxcursor-dev libxi-dev libxrandr-dev \
-            libxinerama-dev libxkbcommon-dev libwayland-dev libwayland-bin wayland-protocols \
+            libx11-dev libxext-dev libxfixes-dev libxrender-dev libxxf86vm-dev \
+            libxcursor-dev libxi-dev libxrandr-dev libxinerama-dev libxkbcommon-dev \
+            libwayland-dev libwayland-bin wayland-protocols \
             libdbus-1-dev libdecor-0-dev libopenal-dev libsndfile1-dev \
             libavcodec-dev libavformat-dev libavdevice-dev libavutil-dev \
             libswscale-dev libswresample-dev
@@ -149,7 +150,7 @@ jobs:
             -DWITH_SDL=OFF \
             -DWITH_INPUT_NDOF=OFF \
             -DWITH_BUILDINFO=OFF
-          ninja -C build -j$(nproc)
+          ninja -C build -j2 || ninja -C build -j1
           ninja -C build install
 
       - name: Compress Portable Build
