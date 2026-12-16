@@ -35,9 +35,9 @@ jobs:
             python3.13 python3.13-dev python3.13-venv \
             libjemalloc-dev libfmt-dev libosd-dev libxxhash-dev libminizip-dev libbrotli-dev \
             libboost-all-dev libeigen3-dev libtbb-dev libgmp-dev libpugixml-dev libyaml-cpp-dev \
-            libxml2-dev libzstd-dev zlib1g-dev liblzma-dev liblzo2-dev libfftw3-dev \
+            libexpat1-dev libimath-dev libxml2-dev libzstd-dev zlib1g-dev liblzma-dev liblzo2-dev libfftw3-dev \
             libsqlite3-dev libssl-dev libopenexr-dev openexr \
-            libopenimageio-dev openimageio-tools libopencolorio-dev opencolorio-tools \
+            libopenimageio-dev openimageio-tools \
             libjpeg-dev libpng-dev libtiff-dev libwebp-dev libopenjp2-7-dev \
             libfreetype-dev libharfbuzz-dev libfribidi-dev libpotrace-dev \
             libepoxy-dev libgl-dev libegl-dev libvulkan-dev libshaderc-dev \
@@ -70,6 +70,28 @@ jobs:
           sudo ldconfig
           rm -rf /tmp/thorvg
 
+      - name: Build and Install OpenColorIO
+        run: |
+          git clone --depth 1 --branch v2.4.2 https://github.com/AcademySoftwareFoundation/OpenColorIO.git /tmp/ocio
+          cmake -S /tmp/ocio -B /tmp/ocio/build -G Ninja \
+            -DCMAKE_C_COMPILER=gcc-14 \
+            -DCMAKE_CXX_COMPILER=g++-14 \
+            -DCMAKE_CXX_FLAGS="-include cstdint" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DOCIO_BUILD_APPS=OFF \
+            -DOCIO_BUILD_PYTHON=OFF \
+            -DOCIO_BUILD_TESTS=OFF \
+            -DOCIO_BUILD_GPU_TESTS=OFF \
+            -DOCIO_BUILD_DOCS=OFF \
+            -DOCIO_USE_SSE=OFF \
+            -DOCIO_WARNING_AS_ERROR=OFF \
+            -DOCIO_INSTALL_EXT_PACKAGES=MISSING
+          ninja -C /tmp/ocio/build -j$(nproc)
+          sudo ninja -C /tmp/ocio/build install
+          sudo ldconfig
+          rm -rf /tmp/ocio
+
       - name: Configure and Compile Blender
         run: |
           PY_NUMPY=$(/opt/py313/bin/python3.13 -c "import numpy; print(numpy.get_include())")
@@ -78,6 +100,7 @@ jobs:
           cmake -S . -B build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
+            -DOpenColorIO_DIR=/usr/local/lib/cmake/OpenColorIO \
             -DPYTHON_VERSION=3.13 \
             -DPYTHON_EXECUTABLE=/opt/py313/bin/python3.13 \
             -DPYTHON_INCLUDE_DIR=/usr/include/python3.13 \
