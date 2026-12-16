@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-14 g++-14 meson ninja-build cmake build-essential pkg-config \
             python3.13 python3.13-dev python3.13-venv \
-            libjemalloc-dev libfmt-dev libosd-dev libxxhash-dev libminizip-dev libbrotli-dev \
+            libjemalloc-dev libosd-dev libxxhash-dev libminizip-dev libbrotli-dev \
             libboost-all-dev libeigen3-dev libtbb-dev libgmp-dev libpugixml-dev libyaml-cpp-dev \
             libexpat1-dev libimath-dev libxml2-dev libzstd-dev zlib1g-dev liblzma-dev liblzo2-dev libfftw3-dev \
             libsqlite3-dev libssl-dev libopenexr-dev openexr \
@@ -49,8 +49,22 @@ jobs:
           sudo python3.13 -m venv /opt/py313
           sudo /opt/py313/bin/pip install --upgrade pip numpy
 
-      - name: Build and Install ThorVG & sse2neon
+      - name: Build and Install fmt 11, ThorVG & sse2neon
         run: |
+          git clone --depth 1 --branch 11.0.2 https://github.com/fmtlib/fmt.git /tmp/fmt
+          cmake -S /tmp/fmt -B /tmp/fmt/build -G Ninja \
+            -DCMAKE_C_COMPILER=gcc-14 \
+            -DCMAKE_CXX_COMPILER=g++-14 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DFMT_TEST=OFF \
+            -DFMT_DOC=OFF
+          ninja -C /tmp/fmt/build -j$(nproc)
+          sudo ninja -C /tmp/fmt/build install
+          rm -rf /tmp/fmt
+
           git clone --depth 1 https://github.com/DLTcollab/sse2neon.git /tmp/sse2neon
           sudo cp /tmp/sse2neon/sse2neon.h /usr/local/include/
           rm -rf /tmp/sse2neon
@@ -100,6 +114,7 @@ jobs:
           cmake -S . -B build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
+            -Dfmt_DIR=/usr/local/lib/cmake/fmt \
             -DOpenColorIO_DIR=/usr/local/lib/cmake/OpenColorIO \
             -DPYTHON_VERSION=3.13 \
             -DPYTHON_EXECUTABLE=/opt/py313/bin/python3.13 \
