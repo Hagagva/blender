@@ -19,6 +19,14 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-blender-arm64-${{ github.run_id }}
+          restore-keys: |
+            ccache-blender-arm64-
+
       - name: Pull Git LFS Assets from Official Repo
         run: |
           git lfs install
@@ -31,13 +39,12 @@ jobs:
           sudo apt-get install -y software-properties-common curl
           sudo add-apt-repository -y ppa:deadsnakes/ppa
           sudo apt-get update
-          sudo apt-get install -y gcc-14 g++-14 meson ninja-build cmake build-essential pkg-config \
+          sudo apt-get install -y gcc-14 g++-14 meson ninja-build cmake build-essential pkg-config ccache \
             python3.13 python3.13-dev python3.13-venv \
             libjemalloc-dev libosd-dev libxxhash-dev libminizip-dev libbrotli-dev \
             libboost-all-dev libtbb-dev libgmp-dev libpugixml-dev libyaml-cpp-dev \
             libexpat1-dev libimath-dev libxml2-dev libzstd-dev zlib1g-dev liblzma-dev liblzo2-dev libfftw3-dev \
             libsqlite3-dev libssl-dev libopenexr-dev openexr \
-            libopenimageio-dev openimageio-tools libopencv-dev \
             libjpeg-dev libpng-dev libtiff-dev libwebp-dev libopenjp2-7-dev \
             libfreetype-dev libharfbuzz-dev libfribidi-dev libpotrace-dev \
             libepoxy-dev libgl-dev libegl-dev libvulkan-dev libshaderc-dev \
@@ -47,6 +54,7 @@ jobs:
             libdbus-1-dev libdecor-0-dev libopenal-dev libsndfile1-dev \
             libavcodec-dev libavformat-dev libavdevice-dev libavutil-dev \
             libswscale-dev libswresample-dev
+          sudo apt-get install -y robin-map-dev libdeflate-dev || true
           sudo python3.13 -m venv /opt/py313
           sudo /opt/py313/bin/pip install --upgrade pip numpy
 
@@ -83,11 +91,11 @@ jobs:
           ninja -C /tmp/thorvg/build
           sudo ninja -C /tmp/thorvg/build install
           if [ ! -f /usr/local/include/thorvg.h ]; then
-            HDR=$(find /usr/local/include -name "thorvg.h" | head -n 1)
+            HDR=$(find /usr/local/include -name "thorvg.h" | sed -n '1p')
             [ -n "$HDR" ] && sudo ln -sf "$HDR" /usr/local/include/thorvg.h
           fi
           if [ ! -f /usr/local/lib/libthorvg.so ]; then
-            LIB=$(find /usr/local/lib -name "libthorvg*.so" | head -n 1)
+            LIB=$(find /usr/local/lib -name "libthorvg*.so" | sed -n '1p')
             [ -n "$LIB" ] && sudo ln -sf "$LIB" /usr/local/lib/libthorvg.so
           fi
           sudo ldconfig
@@ -115,19 +123,62 @@ jobs:
           sudo ldconfig
           rm -rf /tmp/ocio
 
+      - name: Build and Install OpenImageIO
+        run: |
+          git clone --depth 1 https://github.com/AcademySoftwareFoundation/OpenImageIO.git /tmp/oiio
+          cmake -S /tmp/oiio -B /tmp/oiio/build -G Ninja \
+            -DCMAKE_C_COMPILER=gcc-14 \
+            -DCMAKE_CXX_COMPILER=g++-14 \
+            -DCMAKE_CXX_FLAGS="-include cstdint" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            -DCMAKE_PREFIX_PATH=/usr/local \
+            -Dfmt_DIR=/usr/local/lib/cmake/fmt \
+            -DOIIO_BUILD_TOOLS=OFF \
+            -DOIIO_BUILD_TESTS=OFF \
+            -DUSE_PYTHON=OFF \
+            -DUSE_QT=OFF \
+            -DUSE_OPENCV=OFF \
+            -DUSE_FFMPEG=OFF \
+            -DUSE_OCIO=OFF \
+            -DUSE_OPENVDB=OFF \
+            -DUSE_PTEX=OFF \
+            -DUSE_LIBRAW=OFF \
+            -DUSE_HEIF=OFF \
+            -DUSE_JXL=OFF \
+            -DUSE_GIF=OFF \
+            -DUSE_FREETYPE=OFF \
+            -DUSE_DCMTK=OFF \
+            -DSTOP_ON_WARNING=OFF
+          ninja -C /tmp/oiio/build -j3
+          sudo ninja -C /tmp/oiio/build install
+          sudo ldconfig
+          grep -rn -m 5 "image_span" /usr/local/include/OpenImageIO
+          rm -rf /tmp/oiio
+
       - name: Configure and Compile Blender
         run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_MAXSIZE="3G"
+          export CCACHE_COMPRESS=1
+          mkdir -p "$CCACHE_DIR"
           PY_NUMPY=$(/opt/py313/bin/python3.13 -c "import numpy; print(numpy.get_include())")
-          PY_LIB=$(find /usr/lib -name "libpython3.13.so" | head -n 1)
-          PY_CONF=$(find /usr/include -path "*python3.13/pyconfig.h" -exec dirname {} \; | head -n 1)
-          EIGEN_INC=$(find /usr/local/include -path "*/Eigen/Core" -printf '%h\n' | xargs dirname | head -n 1)
+          PY_LIB=$(find /usr/lib -name "libpython3.13.so" | sed -n '1p')
+          PY_CONF=$(find /usr/include -path "*python3.13/pyconfig.h" -printf '%h\n' | sed -n '1p')
+          EIGEN_INC=$(find /usr/local/include -path "*/Eigen/Core" -printf '%h\n' | xargs dirname | sed -n '1p')
+          OIIO_DIR=$(find /usr/local -name "OpenImageIOConfig.cmake" -printf '%h\n' | sed -n '1p')
+          test -n "$OIIO_DIR"
           cmake -S . -B build -G Ninja \
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DEIGEN3_INCLUDE_DIR="$EIGEN_INC" \
             -DEigen3_DIR=/usr/local/share/eigen3/cmake \
             -Dfmt_DIR=/usr/local/lib/cmake/fmt \
             -DOpenColorIO_DIR=/usr/local/lib/cmake/OpenColorIO \
+            -DOpenImageIO_DIR="$OIIO_DIR" \
             -DPYTHON_VERSION=3.13 \
             -DPYTHON_EXECUTABLE=/opt/py313/bin/python3.13 \
             -DPYTHON_INCLUDE_DIR=/usr/include/python3.13 \
@@ -164,12 +215,22 @@ jobs:
             -DWITH_INPUT_NDOF=OFF \
             -DWITH_BUILDINFO=OFF
           set -o pipefail
-          ninja -C build -j2 2>&1 | tee build.log || {
+          ninja -C build -j$(nproc) 2>&1 | tee build.log || {
             echo "=== COMPILER ERRORS ==="
-            grep -E "FAILED:|error:|fatal error:|Killed" build.log -A 4 | tail -n 30 || true
+            grep -E "FAILED:|error:|fatal error:|Killed" build.log -A 4 | tail -n 40 || true
+            ccache -s || true
             exit 1
           }
+          ccache -s || true
           ninja -C build install
+
+      - name: Save ccache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-blender-arm64-${{ github.run_id }}
 
       - name: Compress Portable Build
         run: |
